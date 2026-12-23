@@ -1,0 +1,70 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:19-3.7-alpine
+        env:
+          POSTGRES_USER: climundo
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: climundo
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U climundo" --health-interval 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql+psycopg://climundo:ci@127.0.0.1:5432/climundo
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.15.3"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - run: uv run pip-audit
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm audit
+
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cp .env.example .env && sed -i "s/^POSTGRES_PASSWORD=/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T api python -m app.importer demo
+      - run: curl --fail http://127.0.0.1:8080/api/health
+      - run: curl --fail "http://127.0.0.1:8080/api/map?parameter=tas"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm ci && npx playwright install --with-deps chromium && npm run e2e
+        working-directory: frontend
+        env:
+          E2E_URL: http://127.0.0.1:8080

@@ -1,0 +1,68 @@
+name: climundo
+
+x-backend: &backend
+  environment:
+    DATABASE_URL: postgresql+psycopg://climundo:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/climundo
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgis/postgis:19-3.7-alpine
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: climundo
+      POSTGRES_DB: climundo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U climundo"]
+      interval: 3s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    mem_limit: 512m
+    build:
+      context: ./backend
+      target: app
+      additional_contexts:
+        data: ./data
+    image: climundo-api
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    image: climundo-web
+    mem_limit: 128m
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      retries: 6
+    restart: unless-stopped
+
+  test:
+    <<: *backend
+    profiles: [test]
+    mem_limit: 768m
+    build:
+      context: ./backend
+      target: test
+      additional_contexts:
+        data: ./data
+    image: climundo-test
+
+volumes:
+  db:

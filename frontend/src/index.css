@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+
+/*
+ * A survey sheet: cool paper, navy ink, one teal accent. Light and dark are both chosen, not inverted.
+ * The colour ramps run from "low" (near the background) to "high"; dark mode runs them the other way round.
+ */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#eef2f4, #0f161d);
+  --panel: light-dark(#ffffff, #17212b);
+  --ink: light-dark(#14222e, #e8eef2);
+  --muted: light-dark(#52636f, #9fb0bc);
+  --line: light-dark(#cdd7de, #2f3e4b);
+  --accent: light-dark(#0f6e70, #4cc3bf);
+  --on-accent: light-dark(#ffffff, #07191a);
+  --sea: light-dark(#e2eaee, #101a23);
+  --bad: light-dark(#a3161c, #ff9b92);
+  --ssp245: light-dark(#257de0, #3f94ee);
+  --ssp370: light-dark(#e2641c, #e76624);
+
+  --heat-0: light-dark(#fbe3c0, #5e2c1c);
+  --heat-1: light-dark(#f5bd84, #8a3f20);
+  --heat-2: light-dark(#e99255, #b65628);
+  --heat-3: light-dark(#d26a35, #da7b3e);
+  --heat-4: light-dark(#aa4a22, #f0a566);
+  --heat-5: light-dark(#76301a, #fbd6a4);
+
+  --rain-0: light-dark(#cfe4fb, #17457f);
+  --rain-1: light-dark(#9dc8f7, #1f63b0);
+  --rain-2: light-dark(#6aabf1, #3384da);
+  --rain-3: light-dark(#338ced, #62a6ee);
+  --rain-4: light-dark(#1b64be, #97c6f5);
+  --rain-5: light-dark(#0e3d7e, #d3e7fc);
+
+  /* Change: blue to red for temperature, brown to teal for rain; the middle is a neutral grey. */
+  --dtas-0: light-dark(#1c4f96, #6aabf1);
+  --dtas-1: light-dark(#4f8fd6, #3a7cc4);
+  --dtas-2: light-dark(#a9cbee, #2c5077);
+  --dtas-3: light-dark(#e6e6e3, #454b50);
+  --dtas-4: light-dark(#f3b6a0, #7d3d34);
+  --dtas-5: light-dark(#d9634a, #bb4f3e);
+  --dtas-6: light-dark(#9c2a1d, #f08a72);
+
+  --dpr-0: light-dark(#7a4a0c, #e0ab5c);
+  --dpr-1: light-dark(#b98130, #a9772f);
+  --dpr-2: light-dark(#e6c992, #6b5330);
+  --dpr-3: light-dark(#e6e6e3, #454b50);
+  --dpr-4: light-dark(#9fd6cd, #235e58);
+  --dpr-5: light-dark(#35998d, #2f9288);
+  --dpr-6: light-dark(#0a5d55, #6fd3c6);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-sea: var(--sea);
+  --color-bad: var(--bad);
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
+}
+h2 {
+  @apply text-base font-semibold;
+}
+button,
+select,
+a,
+input {
+  @apply transition-colors duration-150 motion-reduce:transition-none;
+}
+a:not([class]) {
+  @apply text-accent underline;
+}
+th {
+  @apply border-b border-line pb-2 pe-3 text-start text-xs font-normal text-muted;
+}
+td {
+  @apply border-b border-line py-2 pe-3 text-start align-top;
+}
+tbody tr:last-child td {
+  @apply border-b-0;
+}
+select {
+  @apply h-10 w-full cursor-pointer appearance-none rounded-lg border border-line bg-panel ps-3 pe-8 text-sm text-ellipsis hover:border-muted;
+}
+
+.card {
+  @apply rounded-2xl border border-line bg-panel shadow-[0_1px_2px_rgb(10_30_45/0.05),0_8px_24px_-16px_rgb(10_30_45/0.25)];
+}
+
+/* On a phone, a table of records becomes one card per row, each value named. */
+@media (width < 40rem) {
+  .cards thead {
+    @apply sr-only;
+  }
+  .cards tbody,
+  .cards tr,
+  .cards td {
+    @apply block;
+  }
+  .cards tr {
+    @apply mb-2 rounded-xl border border-line px-3 py-1;
+  }
+  .cards td {
+    @apply flex justify-between gap-3 border-0 py-1 pe-0 text-end;
+  }
+  .cards td::before {
+    content: attr(data-label);
+    @apply text-start text-muted;
+  }
+}
+
+@media print {
+  header nav,
+  .no-print {
+    display: none;
+  }
+}
